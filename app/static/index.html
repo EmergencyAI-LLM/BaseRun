@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ERUN — Inkling-2-Mini Emergency Runner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080c14;
+      --panel: #101726;
+      --panel-2: #0b111d;
+      --border: #1e293b;
+      --border-hi: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #111c33 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; color: #050811; font-size: 18px;
+    }
+    h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--border);
+      font-size: 12px; color: var(--text); text-decoration: none;
+    }
+    .pill.ok { border-color: rgba(52,211,153,.4); color: var(--ok); }
+    .pill.warn { border-color: rgba(251,191,36,.4); color: var(--warn); }
+    .pill.err { border-color: rgba(248,113,113,.4); color: var(--err); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .card {
+      background: rgba(16, 23, 38, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, .35);
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 14px;
+    }
+    .card h2 { margin: 0; font-size: 16px; }
+    .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 680px) { .row { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input, textarea, select {
+      width: 100%; background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border-hi); border-radius: 9px;
+      padding: 10px 12px; font-size: 14px; font-family: inherit;
+    }
+    textarea { min-height: 76px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    input:focus, textarea:focus, select:focus {
+      outline: none; border-color: var(--accent);
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: 1px solid transparent; border-radius: 10px;
+      padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+      transition: transform .05s ease, opacity .15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101e;
+    }
+    .btn-lg { width: 100%; padding: 14px 18px; font-size: 15px; }
+    .btn-ghost {
+      background: var(--panel-2); border-color: var(--border-hi); color: var(--text);
+      padding: 7px 12px; font-size: 12px;
+    }
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.14);
+      border-color: rgba(248, 113, 113, 0.4);
+      color: var(--err);
+    }
+    .hidden { display: none !important; }
+    .msg {
+      margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 13px;
+      background: var(--panel-2); border: 1px solid var(--border);
+    }
+    .msg.err { border-color: rgba(248,113,113,.45); color: #fecaca; background: rgba(127,29,29,.22); }
+    .msg.ok { border-color: rgba(52,211,153,.4); color: #a7f3d0; background: rgba(6,78,59,.22); }
+    details { margin-top: 12px; }
+    summary {
+      cursor: pointer; color: var(--muted); font-size: 13px; user-select: none;
+    }
+    .kv-list { display: grid; gap: 10px; margin-top: 12px; }
+    .kv {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .kv-text { min-width: 0; }
+    .kv-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .kv-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px; color: #7dd3fc; word-break: break-all; margin-top: 2px;
+    }
+    .gpus { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 12px; }
+    .gpu-box {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      font-size: 12px;
+    }
+    .bar { height: 6px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--ok)); }
+    pre {
+      background: #060910; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; font-size: 12px; line-height: 1.45; color: #cbd5e1;
+      max-height: 260px; overflow: auto; margin: 12px 0 0; white-space: pre-wrap; word-break: break-word;
+    }
+    .inline-flex { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chk { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); margin-top: 8px; }
+    .chk input { width: auto; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">E</div>
+        <div>
+          <h1>ERUN — Inkling-2-Mini</h1>
+          <div class="sub">Kaggle T4x2 (32 GB) · Render Built-in HTTPS WebSocket Relay</div>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <a class="pill" href="/ping" target="_blank" rel="noopener"><span class="dot" style="color:var(--ok)"></span> /ping</a>
+        <span id="userPill" class="pill hidden"></span>
+        <button id="logoutBtn" class="btn btn-ghost hidden" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <!-- AUTH CARD -->
+    <section id="authCard" class="card">
+      <div class="card-head">
+        <h2>1. Kaggle One-Click Auth (Saved in Encrypted Cookie)</h2>
+        <span class="pill">kaggle.com/settings → API</span>
+      </div>
+      <form id="authForm">
+        <div class="row">
+          <div>
+            <label for="usernameInput">Kaggle Username</label>
+            <input id="usernameInput" autocomplete="username" placeholder="e.g. your_kaggle_handle" />
+          </div>
+          <div>
+            <label for="keyInput">API Key or KGAT_ Token</label>
+            <input id="keyInput" type="password" autocomplete="current-password" placeholder="Legacy key or KGAT_... token" />
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <div class="inline-flex" style="justify-content:space-between; margin-bottom:6px;">
+            <label for="jsonInput" style="margin:0;">Or paste / drop <code>kaggle.json</code></label>
+            <label class="btn btn-ghost" style="margin:0; cursor:pointer;">
+              Upload kaggle.json
+              <input id="fileInput" type="file" accept=".json,application/json" style="display:none;" />
+            </label>
+          </div>
+          <textarea id="jsonInput" placeholder='{"username":"...","key":"..."}'></textarea>
+        </div>
+        <div class="inline-flex" style="margin-top:14px;">
+          <button id="loginBtn" class="btn btn-primary" type="submit">Authenticate &amp; Save Cookie</button>
+        </div>
+      </form>
+      <div id="authMsg" class="msg hidden"></div>
+    </section>
+
+    <!-- LAUNCH CARD -->
+    <section id="launchCard" class="card hidden">
+      <div class="card-head">
+        <h2>Launch Inkling-2-Mini on Kaggle T4x2</h2>
+        <span id="quotaBadge" class="pill">GPU Quota: checking...</span>
+      </div>
+      <p class="sub" style="margin-top:0; margin-bottom:14px;">
+        Pushes a private GPU notebook (<code>NvidiaTeslaT4</code>), boots Unsloth <code>llama-server</code> with <code>unsloth/Inkling-2-Mini-GGUF</code>, and streams an HTTPS <code>/v1</code> URL straight back here.
+      </p>
+
+      <button id="launchBtn" class="btn btn-primary btn-lg" type="button">
+        ⚡ Launch Inkling-2-Mini &amp; Get HTTPS URL
+      </button>
+
+      <details>
+        <summary>Options (Quant, Context, Vision, Kernel Slug)</summary>
+        <div class="row" style="margin-top:12px;">
+          <div>
+            <label for="quantSelect">Quantization (Kaggle T4x2 = 32 GB VRAM)</label>
+            <select id="quantSelect"></select>
+          </div>
+          <div>
+            <label for="ctxSelect">Context Size</label>
+            <select id="ctxSelect">
+              <option value="16384">16,384 tokens</option>
+              <option value="32768" selected>32,768 tokens (Recommended)</option>
+              <option value="65536">65,536 tokens (use UD-IQ3_XXS / UD-Q2_K_XL)</option>
+            </select>
+          </div>
+          <div>
+            <label for="slugInput">Kaggle Kernel Slug</label>
+            <input id="slugInput" value="erun-inkling-2-mini" />
+          </div>
+          <div style="display:flex; align-items:end; padding-bottom:6px;">
+            <label class="chk">
+              <input id="visionChk" type="checkbox" />
+              Enable Vision (<code>mmproj-F16.gguf</code>, +639 MB)
+            </label>
+          </div>
+        </div>
+      </details>
+
+      <div id="launchMsg" class="msg hidden"></div>
+    </section>
+
+    <!-- LIVE SESSION CARD -->
+    <section id="sessionCard" class="card hidden">
+      <div class="card-head">
+        <div class="inline-flex">
+          <h2 style="margin:0;">Live Tunnel Session</h2>
+          <span id="stagePill" class="pill warn"><span class="dot"></span> <span id="stageText">queued</span></span>
+        </div>
+        <div class="inline-flex">
+          <a id="kaggleLink" class="btn btn-ghost" href="#" target="_blank" rel="noopener">Open on Kaggle ↗</a>
+          <button id="stopBtn" class="btn btn-danger" type="button">Stop Server</button>
+        </div>
+      </div>
+
+      <div id="stageMsg" class="msg">Waiting for Kaggle worker...</div>
+
+      <div id="endpointBox" class="kv-list hidden">
+        <div class="kv">
+          <div class="kv-text">
+            <div class="kv-label">OpenAI Base URL (Cline / Unsloth Studio)</div>
+            <div id="baseUrlVal" class="kv-val"></div>
+          </div>
+          <button class="btn btn-ghost" type="button" data-copy="baseUrlVal">Copy</button>
+        </div>
+        <div class="kv">
+          <div class="kv-text">
+            <div class="kv-label">API Key</div>
+            <div id="apiKeyVal" class="kv-val"></div>
+          </div>
+          <button class="btn btn-ghost" type="button" data-copy="apiKeyVal">Copy</button>
+        </div>
+        <div class="kv">
+          <div class="kv-text">
+            <div class="kv-label">Model ID</div>
+            <div id="modelIdVal" class="kv-val">inkling-mini</div>
+          </div>
+          <button class="btn btn-ghost" type="button" data-copy="modelIdVal">Copy</button>
+        </div>
+
+        <div class="inline-flex" style="margin-top:4px;">
+          <button id="testStreamBtn" class="btn btn-ghost" type="button">Test Live Streaming (/v1/chat/completions)</button>
+          <button id="copyCurlBtn" class="btn btn-ghost" type="button">Copy curl Command</button>
+        </div>
+        <pre id="testOut" class="hidden"></pre>
+      </div>
+
+      <div id="gpuBox" class="gpus hidden"></div>
+
+      <details open>
+        <summary>Live Runner &amp; llama-server Logs</summary>
+        <pre id="logBox">Waiting for logs...</pre>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let currentSession = null;
+    let eventSource = null;
+
+    function showMsg(el, text, kind = "") {
+      el.textContent = text;
+      el.className = "msg" + (kind ? " " + kind : "");
+      el.classList.remove("hidden");
+    }
+
+    function hideMsg(el) {
+      el.classList.add("hidden");
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+        credentials: "same-origin",
+        ...opts,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || data.error?.message || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    async function loadMeta() {
+      const meta = await api("/api/meta");
+      const sel = $("quantSelect");
+      sel.replaceChildren();
+      for (const q of meta.quants) {
+        const opt = document.createElement("option");
+        opt.value = q.id;
+        opt.textContent = q.label;
+        if (q.id === meta.default_quant) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      $("slugInput").value = meta.default_slug;
+    }
+
+    function applyAuthState(auth) {
+      if (auth.authenticated) {
+        $("authCard").classList.add("hidden");
+        $("launchCard").classList.remove("hidden");
+        $("userPill").textContent = `@${auth.username}`;
+        $("userPill").classList.remove("hidden");
+        $("logoutBtn").classList.remove("hidden");
+
+        const q = auth.quota || {};
+        if (q.remaining_hours != null && q.total_hours != null) {
+          $("quotaBadge").textContent = `GPU Quota: ${q.remaining_hours}h / ${q.total_hours}h left`;
+        } else if (auth.quota_error) {
+          $("quotaBadge").textContent = "GPU Quota: unavailable";
+        } else {
+          $("quotaBadge").textContent = "Kaggle Authenticated";
+        }
+      } else {
+        $("authCard").classList.remove("hidden");
+        $("launchCard").classList.add("hidden");
+        $("sessionCard").classList.add("hidden");
+        $("userPill").classList.add("hidden");
+        $("logoutBtn").classList.add("hidden");
+      }
+    }
+
+    function renderSession(s) {
+      currentSession = s;
+      $("sessionCard").classList.remove("hidden");
+      $("stageText").textContent = s.stage;
+      $("stagePill").className = "pill " + (
+        s.stage === "ready" ? "ok" : (s.stage === "error" || s.stage === "stopped" ? "err" : "warn")
+      );
+      $("stageMsg").textContent = s.message || s.stage;
+      $("stageMsg").className = "msg" + (s.stage === "error" ? " err" : s.stage === "ready" ? " ok" : "");
+
+      if (s.kaggle_url) {
+        $("kaggleLink").href = s.kaggle_url;
+        $("kaggleLink").classList.remove("hidden");
+      }
+
+      if (s.connected || s.stage === "ready") {
+        $("endpointBox").classList.remove("hidden");
+        $("baseUrlVal").textContent = s.endpoint_url;
+        $("apiKeyVal").textContent = s.api_key;
+        $("modelIdVal").textContent = s.model_id || "inkling-mini";
+      } else {
+        $("endpointBox").classList.add("hidden");
+      }
+
+      $("stopBtn").disabled = s.stop_requested || s.stage === "stopped" || s.stage === "error";
+
+      const gpus = s.gpus || [];
+      const gpuBox = $("gpuBox");
+      if (gpus.length > 0) {
+        gpuBox.classList.remove("hidden");
+        gpuBox.replaceChildren();
+        for (const g of gpus) {
+          const box = document.createElement("div");
+          box.className = "gpu-box";
+          const pct = g.total_mb ? Math.min(100, Math.round((g.used_mb / g.total_mb) * 100)) : 0;
+          const title = document.createElement("div");
+          title.textContent = `GPU ${g.index}: ${g.name} · ${g.used_mb}/${g.total_mb} MB (${g.util_pct}% util)`;
+          const bar = document.createElement("div");
+          bar.className = "bar";
+          const fill = document.createElement("div");
+          fill.style.width = `${pct}%`;
+          bar.appendChild(fill);
+          box.appendChild(title);
+          box.appendChild(bar);
+          gpuBox.appendChild(box);
+        }
+      } else {
+        gpuBox.classList.add("hidden");
+      }
+
+      if (s.log_tail && s.log_tail.length) {
+        const logBox = $("logBox");
+        logBox.textContent = s.log_tail.join("\n");
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+    }
+
+    function connectSessionStream(sessionId) {
+      if (eventSource) {
+        eventSource.close();
+      }
+      eventSource = new EventSource(`/api/sessions/${encodeURIComponent(sessionId)}/events`);
+      eventSource.onmessage = (ev) => {
+        try {
+          const data = JSON.parse(ev.data);
+          renderSession(data);
+        } catch {}
+      };
+    }
+
+    $("fileInput").addEventListener("change", async (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      $("jsonInput").value = await file.text();
+    });
+
+    $("authForm").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      hideMsg($("authMsg"));
+      $("loginBtn").disabled = true;
+      try {
+        const data = await api("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            kaggle_json: $("jsonInput").value,
+            username: $("usernameInput").value,
+            key: $("keyInput").value,
+          }),
+        });
+        applyAuthState(data);
+        await restoreLatestSession();
+      } catch (err) {
+        showMsg($("authMsg"), err.message, "err");
+      } finally {
+        $("loginBtn").disabled = false;
+      }
+    });
+
+    $("logoutBtn").addEventListener("click", async () => {
+      if (eventSource) eventSource.close();
+      await api("/api/auth/logout", { method: "POST" });
+      currentSession = null;
+      applyAuthState({ authenticated: false });
+    });
+
+    $("launchBtn").addEventListener("click", async () => {
+      hideMsg($("launchMsg"));
+      $("launchBtn").disabled = true;
+      try {
+        const s = await api("/api/sessions/launch", {
+          method: "POST",
+          body: JSON.stringify({
+            quant: $("quantSelect").value,
+            ctx_size: Number($("ctxSelect").value),
+            vision: $("visionChk").checked,
+            slug: $("slugInput").value,
+          }),
+        });
+        renderSession(s);
+        connectSessionStream(s.session_id);
+      } catch (err) {
+        showMsg($("launchMsg"), err.message, "err");
+      } finally {
+        $("launchBtn").disabled = false;
+      }
+    });
+
+    $("stopBtn").addEventListener("click", async () => {
+      if (!currentSession) return;
+      $("stopBtn").disabled = true;
+      try {
+        const s = await api(`/api/sessions/${encodeURIComponent(currentSession.session_id)}/stop`, {
+          method: "POST",
+        });
+        renderSession(s);
+      } catch (err) {
+        showMsg($("stageMsg"), err.message, "err");
+      }
+    });
+
+    document.querySelectorAll("[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const val = $(btn.dataset.copy).textContent;
+        await navigator.clipboard.writeText(val);
+        const old = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = old; }, 1200);
+      });
+    });
+
+    $("copyCurlBtn").addEventListener("click", async () => {
+      if (!currentSession) return;
+      const cmd = `curl -N "${currentSession.endpoint_url}/chat/completions" \\\n  -H "Authorization: Bearer ${currentSession.api_key}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${currentSession.model_id}","stream":true,"messages":[{"role":"user","content":"Reply with OK"}]}'`;
+      await navigator.clipboard.writeText(cmd);
+      $("copyCurlBtn").textContent = "Copied curl!";
+      setTimeout(() => { $("copyCurlBtn").textContent = "Copy curl Command"; }, 1200);
+    });
+
+    $("testStreamBtn").addEventListener("click", async () => {
+      if (!currentSession) return;
+      const out = $("testOut");
+      out.classList.remove("hidden");
+      out.textContent = "Sending streaming probe to Kaggle llama-server...\n";
+      $("testStreamBtn").disabled = true;
+      try {
+        const res = await fetch(`${currentSession.endpoint_url}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${currentSession.api_key}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: currentSession.model_id,
+            stream: true,
+            max_tokens: 64,
+            messages: [{ role: "user", content: "Say 'ERUN Kaggle T4x2 Online' and nothing else." }],
+          }),
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        out.textContent = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+          for (const line of lines) {
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (payload === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(payload);
+              const delta = parsed.choices?.[0]?.delta;
+              if (delta?.reasoning_content) out.textContent += delta.reasoning_content;
+              if (delta?.content) out.textContent += delta.content;
+            } catch {}
+          }
+        }
+        if (!out.textContent.trim()) {
+          out.textContent = "(Stream completed with empty text.)";
+        }
+      } catch (err) {
+        out.textContent = `Error: ${err.message}`;
+      } finally {
+        $("testStreamBtn").disabled = false;
+      }
+    });
+
+    async function restoreLatestSession() {
+      const data = await api("/api/sessions");
+      const list = data.sessions || [];
+      if (list.length > 0) {
+        renderSession(list[0]);
+        connectSessionStream(list[0].session_id);
+      }
+    }
+
+    (async function boot() {
+      await loadMeta();
+      const auth = await api("/api/auth/session?refresh=1");
+      applyAuthState(auth);
+      if (auth.authenticated) {
+        await restoreLatestSession();
+      }
+    })();
+  </script>
+</body>
+</html>

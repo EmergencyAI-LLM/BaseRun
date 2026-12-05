@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: erun
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /ping
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: ERUN_COOKIE_SECRET
+        generateValue: true
