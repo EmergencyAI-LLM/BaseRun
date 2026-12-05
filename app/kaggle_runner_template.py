@@ -204,6 +204,20 @@ def wait_for_llama_health(proc: subprocess.Popen, api_key: str, timeout_s: int =
             with urllib.request.urlopen(req, timeout=3) as resp:
                 if resp.status == 200:
                     add_log("[ERUN] llama-server is healthy and ready!")
+                    try:
+                        mreq = urllib.request.Request(
+                            "http://127.0.0.1:8080/v1/models",
+                            headers={"Authorization": f"Bearer {api_key}"},
+                        )
+                        with urllib.request.urlopen(mreq, timeout=5) as mresp:
+                            mdata = json.loads(mresp.read().decode("utf-8"))
+                            n_ctx = (
+                                ((mdata.get("data") or [{}])[0].get("meta") or {}).get("n_ctx")
+                            )
+                            if n_ctx:
+                                add_log(f"[ERUN] Effective context loaded: n_ctx={n_ctx}")
+                    except Exception:
+                        pass
                     return
         except Exception:
             pass
@@ -441,18 +455,24 @@ def main() -> None:
     model_path, mmproj_path = prepare_model()
 
     check_stop("starting_llama", "Starting llama-server across T4x2...", gpus=gpus)
+    ctx_size = int(ERUN_CONFIG["ctx_size"])
+    kv_type = "q4_0" if ctx_size > 131072 else "q8_0"
+    add_log(f"[ERUN] Requesting ctx_size={ctx_size} with KV cache type={kv_type} (--fit on)")
     cmd = [
         str(llama_server),
         "--model", str(model_path),
         "--alias", ERUN_CONFIG["model_alias"],
         "--jinja",
-        "--ctx-size", str(ERUN_CONFIG["ctx_size"]),
+        "--ctx-size", str(ctx_size),
         "--parallel", "1",
         "--split-mode", "layer",
-        "--cache-type-k", "q8_0",
-        "--cache-type-v", "q8_0",
+        "--batch-size", "512",
+        "--ubatch-size", "256",
+        "--cache-type-k", kv_type,
+        "--cache-type-v", kv_type,
         "--flash-attn", "on",
         "--fit", "on",
+        "--fit-ctx", "32768",
         "--temp", "1.0",
         "--top-p", "1.0",
         "--top-k", "0",

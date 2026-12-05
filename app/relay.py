@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from app.auth import verify_session_claims
 from app.config import (
+    DEFAULT_CTX_SIZE,
     MODEL_ALIAS,
     PROXY_FIRST_BYTE_TIMEOUT,
     PROXY_STREAM_IDLE_TIMEOUT,
@@ -162,7 +163,7 @@ class RelayManager:
             slug=slug,
             api_key=str(claims.get("api_key") or ""),
             quant=str(claims.get("quant") or "UD-Q4_K_XL"),
-            ctx_size=int(claims.get("ctx_size") or 32768),
+            ctx_size=int(claims.get("ctx_size") or DEFAULT_CTX_SIZE),
             vision=bool(claims.get("vision", False)),
             kaggle_url=str(claims.get("kaggle_url") or f"https://www.kaggle.com/code/{owner}/{slug}"),
         )

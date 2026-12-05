@@ -221,11 +221,14 @@
             <select id="quantSelect"></select>
           </div>
           <div>
-            <label for="ctxSelect">Context Size</label>
+            <label for="ctxSelect">Context Size (auto-fits T4x2 VRAM)</label>
             <select id="ctxSelect">
-              <option value="16384">16,384 tokens</option>
-              <option value="32768" selected>32,768 tokens (Recommended)</option>
-              <option value="65536">65,536 tokens (use UD-IQ3_XXS / UD-Q2_K_XL)</option>
+              <option value="1048576" selected>1,048,576 tokens (1M Max · q4_0 KV)</option>
+              <option value="524288">524,288 tokens (512K · q4_0 KV)</option>
+              <option value="262144">262,144 tokens (256K · q4_0 KV)</option>
+              <option value="131072">131,072 tokens (128K · q8_0 KV)</option>
+              <option value="65536">65,536 tokens (64K · q8_0 KV)</option>
+              <option value="32768">32,768 tokens (32K · q8_0 KV)</option>
             </select>
           </div>
           <div>

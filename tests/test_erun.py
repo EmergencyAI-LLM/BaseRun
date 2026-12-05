@@ -87,7 +87,7 @@ def test_generated_kaggle_runner_and_notebook_valid():
         "model_alias": "inkling-mini",
         "model_filename": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
         "quant": DEFAULT_QUANT,
-        "ctx_size": 32768,
+        "ctx_size": 1048576,
         "vision": True,
         "llama_asset_suffix": "linux-x64-cuda12-portable.tar.gz",
         "llama_fallback_url": "https://example.com/llama.tar.gz",
@@ -97,6 +97,7 @@ def test_generated_kaggle_runner_and_notebook_valid():
     assert "--mmproj" in script
     assert "--split-mode" in script
     assert "auto_decompress=False" in script
+    assert '"q4_0" if ctx_size > 131072 else "q8_0"' in script
 
     nb_raw = build_notebook_json(cfg)
     nb = json.loads(nb_raw)
@@ -216,10 +217,11 @@ def test_auth_cookie_flow_and_session_launch(monkeypatch):
     assert r_sess.json()["authenticated"] is True
     assert r_sess.json()["username"] == "resolved_user"
 
-    # Launch Inkling-2-Mini
-    r_launch = client.post("/api/sessions/launch", json={"quant": "UD-Q4_K_XL", "ctx_size": 32768})
+    # Launch Inkling-2-Mini (default 1M context)
+    r_launch = client.post("/api/sessions/launch", json={"quant": "UD-Q4_K_XL"})
     assert r_launch.status_code == 200
     launched = r_launch.json()
+    assert launched["ctx_size"] == 1048576
     sid = launched["session_id"]
     assert launched["stage"] == "queued"
     assert launched["endpoint_url"].endswith(f"/r/{sid}/v1")
