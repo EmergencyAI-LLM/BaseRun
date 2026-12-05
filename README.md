@@ -29,7 +29,7 @@ Web GUI (Cookie Auth)   ──Kaggle API Push──▶  Kaggle T4 x2 Background 
 
 ## Deploy to Render (Free Web Service)
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/RMAAPK/ERUN)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/EmergencyAI-LLM/BaseRun)
 
 Or create a **Web Service** manually on Render using [`Dockerfile`](Dockerfile) and [`render.yaml`](render.yaml):
 - **Runtime:** Docker (`runtime: docker`, `dockerfilePath: ./Dockerfile`)

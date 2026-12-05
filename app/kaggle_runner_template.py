@@ -399,6 +399,24 @@ async def run_ws_relay(llama_proc: subprocess.Popen) -> None:
                 backoff = min(backoff * 1.5, 15.0)
 
 
+def run_ws_relay_in_thread(llama_proc: subprocess.Popen) -> None:
+    """Run the async WS relay in a dedicated thread to avoid Jupyter's running loop."""
+    err_box: list[BaseException] = []
+
+    def _target() -> None:
+        try:
+            asyncio.run(run_ws_relay(llama_proc))
+        except BaseException as exc:
+            err_box.append(exc)
+
+    thread = threading.Thread(target=_target, name="erun-ws-relay", daemon=True)
+    thread.start()
+    while thread.is_alive():
+        thread.join(timeout=1.0)
+    if err_box:
+        raise err_box[0]
+
+
 def main() -> None:
     add_log("[ERUN] Booting Inkling-2-Mini emergency server on Kaggle...")
     gpus = query_gpus()
@@ -463,7 +481,7 @@ def main() -> None:
 
     try:
         wait_for_llama_health(llama_proc, ERUN_CONFIG["api_key"])
-        asyncio.run(run_ws_relay(llama_proc))
+        run_ws_relay_in_thread(llama_proc)
     finally:
         add_log("[ERUN] Cleaning up llama-server...")
         if llama_proc.poll() is None:

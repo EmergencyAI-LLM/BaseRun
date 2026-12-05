@@ -106,6 +106,36 @@ def test_generated_kaggle_runner_and_notebook_valid():
     ast.parse(nb["cells"][1]["source"])
 
 
+@pytest.mark.anyio
+async def test_kaggle_runner_thread_wrapper_works_inside_running_event_loop():
+    """Kaggle notebooks execute inside IPython's running asyncio loop."""
+    cfg = {
+        "session_id": "sid-loop",
+        "session_token": "tok-loop",
+        "api_key": "sk-erun-loop",
+        "callback_base_url": "https://erun.onrender.com",
+        "model_repo": "unsloth/Inkling-2-Mini-GGUF",
+        "model_alias": "inkling-mini",
+        "model_filename": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
+        "quant": DEFAULT_QUANT,
+        "ctx_size": 32768,
+        "vision": False,
+        "llama_asset_suffix": "linux-x64-cuda12-portable.tar.gz",
+        "llama_fallback_url": "https://example.com/llama.tar.gz",
+    }
+    script = build_runner_script(cfg)
+    ns: dict[str, Any] = {}
+    exec(compile(script, "<erun_runner>", "exec"), ns)
+
+    async def fake_relay(proc):
+        await asyncio.sleep(0.01)
+        assert asyncio.get_running_loop() is not None
+
+    ns["run_ws_relay"] = fake_relay
+    # Must NOT raise "RuntimeError: asyncio.run() cannot be called from a running event loop"
+    ns["run_ws_relay_in_thread"](None)
+
+
 def test_sanitize_slug():
     slug, title = sanitize_slug("My Custom ERUN!!")
     assert slug == "my-custom-erun"
