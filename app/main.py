@@ -397,6 +397,12 @@ async def get_session(session_id: str, request: Request, sync: int = 0) -> dict[
                     stage="error",
                     message=kstat["failure_message"] or "Kaggle kernel failed.",
                 )
+            elif kstat["status"] == "running" and sess.stage == "queued":
+                relay.update_status(
+                    session_id,
+                    stage="booting",
+                    message="Kaggle allocated GPU worker — booting runner...",
+                )
             elif kstat["status"] == "complete" and sess.ws is None and sess.stage != "stopped":
                 relay.update_status(
                     session_id,
